@@ -271,12 +271,14 @@ function drawBackground(){
 function drawWave(){
   const [x,W,H] = fit($('wave'));
   x.lineWidth = 2.5;
-  const beat = .82 + .18*Math.sin(wavePh*.37);
+  const beat = .85 + .15*Math.sin(wavePh*.37);
   x.beginPath();
   for(let px = 0; px <= W + 2; px += 2){
     const u = px/W - .5, env = Math.exp(-((u/.23)**4));
-    const loud = (.72*Math.cos(u*34 - wavePh) + .28*Math.cos(u*51 + wavePh*1.6)) * env * Math.exp(-u*u*9) * beat * H*.46;
-    const calm = Math.sin(u*16 - calmPh) * env * 3;
+    // Berge und Täler stehen fest und schlagen nur nach oben und unten aus
+    const swing = Math.cos(wavePh + .9*Math.sin(u*13));
+    const loud = Math.cos(u*34) * swing * env * Math.exp(-u*u*9) * beat * H*.46;
+    const calm = Math.sin(u*16) * Math.sin(calmPh) * env * 3;
     x.lineTo(px, H/2 - level*loud - (1-level)*calm);
   }
   x.stroke();
