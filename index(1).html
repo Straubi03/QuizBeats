@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuizBeats</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f3eadc">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&display=swap">
+<style>
+:root{--bg:#f3eadc;--fg:#3b2a1f;--hi:#7a5437;--dim:#6e5a4a;--card:#fbf6ee;color-scheme:light}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body{min-height:100vh;margin:0;color:var(--fg);font:17px/1.5 system-ui,sans-serif;text-align:center;padding:20px;max-width:440px;margin-inline:auto}
+@font-face{font-family:ModernAesthetic;src:url(modern-aesthetic.woff2) format("woff2"),url(modern-aesthetic.otf) format("opentype"),url(modern-aesthetic.ttf) format("truetype");font-display:swap}
+h1{font-family:ModernAesthetic,Gloock,Didot,"Times New Roman",serif;font-weight:400;font-size:clamp(2.4rem,12vw,3.4rem);line-height:1.1;margin:8px 0 16px}
+button,input,select,a.btn{font:inherit;width:100%;padding:14px;border-radius:12px;border:2px solid var(--hi);background:var(--card);color:var(--fg);margin-top:10px;display:block;text-decoration:none}
+button.main{background:var(--hi);color:var(--card);font-weight:700}
+select option{color:#000}
+video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;margin-top:12px}
+body{display:flex;flex-direction:column;min-height:100dvh;padding-top:calc(60px + env(safe-area-inset-top,0px))}
+#game{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+button.icon{width:auto;border:0;background:none;padding:10px;margin:0;color:var(--hi);cursor:pointer;line-height:0}
+.icon svg{width:64px;height:64px}
+body{overflow-x:hidden}
+button.icon#toggle{width:100vw;height:200px;flex-shrink:0;padding:0;-webkit-tap-highlight-color:transparent}
+#toggle canvas{display:block;width:100%;height:100%}
+#restart{margin:12px 0 28px}
+#radio{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:2}
+#radio svg{width:36px;height:36px}
+#menu{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:12px;z-index:2;min-width:220px;max-width:80vw;background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(59,42,31,.25);padding:6px}
+#menu button{border:0;margin:0;text-align:left;padding:12px}
+#menu button.on{font-weight:700;color:var(--hi)}
+#msg{color:var(--dim);min-height:3em}
+#open{color:var(--dim);text-decoration:underline;margin-top:auto;padding:8px;align-self:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<h1>QuizBeats</h1>
+
+<section id="setup" hidden>
+  <p>Trage die Client-ID deiner Spotify-Entwickler-App ein. Als Redirect URI gehört dort genau diese Adresse hinein:</p>
+  <p><code id="redir" style="word-break:break-all"></code></p>
+  <input id="cid" placeholder="Client-ID" autocomplete="off">
+  <button class="main" id="login"><img src="spotify-logo.png" alt="" onerror="this.remove()" style="height:24px;vertical-align:middle;margin-right:10px">Mit Spotify anmelden</button>
+</section>
+
+<button class="icon" id="radio" aria-label="Wiedergabegerät wählen" aria-expanded="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 4H9C8.07003 4 7.60504 4 7.22354 4.10222C6.18827 4.37962 5.37962 5.18827 5.10222 6.22354C5 6.60504 5 7.08922 5 8.01919M5 8.01919C5.31428 8 5.70173 8 6.2 8H17.8C18.9201 8 19.4802 8 19.908 8.21799C20.2843 8.40973 20.5903 8.71569 20.782 9.09202C21 9.51984 21 10.0799 21 11.2V16.8C21 17.9201 21 18.4802 20.782 18.908C20.5903 19.2843 20.2843 19.5903 19.908 19.782C19.4802 20 18.9201 20 17.8 20H6.2C5.07989 20 4.51984 20 4.09202 19.782C3.71569 19.5903 3.40973 19.2843 3.21799 18.908C3 18.4802 3 17.9201 3 16.8V11.2C3 10.0799 3 9.51984 3.21799 9.09202C3.40973 8.71569 3.71569 8.40973 4.09202 8.21799C4.32953 8.09697 4.60779 8.04314 5 8.01919ZM14 12H18M14 16H18M10 14C10 15.1046 9.10457 16 8 16C6.89543 16 6 15.1046 6 14C6 12.8954 6.89543 12 8 12C9.10457 12 10 12.8954 10 14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="menu" hidden></div>
+
+<section id="game" hidden>
+  <video id="video" playsinline muted hidden></video>
+  <button class="icon" id="toggle" aria-label="Pause oder weiter" hidden><canvas id="wave"></canvas></button>
+  <button class="icon" id="restart" aria-label="Nochmal von vorn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.5 15C18.9558 18.0448 15.7622 21 12 21C7.14776 21 3.58529 17.5101 3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 9C4.89106 5.64934 8.0647 3 12 3C16.7819 3 20.4232 6.48993 21 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 21L21 15.6C21 15.2686 20.7314 15 20.4 15V15L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 9L3.6 9V9C3.26863 9 3 8.73137 3 8.4L3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="main" id="scan">Karte scannen</button>
+</section>
+
+<p id="msg" role="status"></p>
+<a id="open" href="spotify:" hidden>Spotify öffnen</a>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const store = localStorage;
+const redirect = location.origin + location.pathname;
+let uri = null, stream = null;
+let active = false, paused = false, needOpen = false, current = null, since = 0;
+
+// Ansicht: Bedienelemente nur, solange ein Lied geladen ist
+function render(){
+  const show = active && !stream;
+  $('toggle').hidden = $('restart').hidden = $('radio').hidden = !show;
+  $('open').hidden = !(show || (needOpen && !stream));
+  if(!show) closeMenu();
+}
+function closeMenu(){ $('menu').hidden = true; $('radio').setAttribute('aria-expanded', 'false'); }
+function idle(){ active = paused = false; say(''); render(); }
+
+// Anmeldung (PKCE, ohne Client Secret)
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+
+async function login(){
+  const id = $('cid').value.trim();
+  if(!id) return say('Bitte zuerst die Client-ID eintragen.');
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+  store.cid = id; store.verifier = verifier;
+  const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id:id, response_type:'code', redirect_uri:redirect,
+    scope:'user-modify-playback-state user-read-playback-state',
+    code_challenge_method:'S256', code_challenge:challenge});
+}
+
+async function token(params){
+  const r = await fetch('https://accounts.spotify.com/api/token', {method:'POST',
+    body:new URLSearchParams({client_id:store.cid, ...params})});
+  const d = await r.json();
+  if(!r.ok){ store.removeItem('refresh'); throw new Error('Anmeldung abgelaufen. Bitte Seite neu laden.'); }
+  store.access = d.access_token;
+  store.expires = Date.now() + (d.expires_in - 60) * 1000;
+  if(d.refresh_token) store.refresh = d.refresh_token;
+}
+
+async function api(path, method='GET', body){
+  if(Date.now() > +store.expires) await token({grant_type:'refresh_token', refresh_token:store.refresh});
+  const r = await fetch('https://api.spotify.com/v1/me/player' + path, {method,
+    headers:{Authorization:'Bearer ' + store.access},
+    body: body && JSON.stringify(body)});
+  if(!r.ok){
+    if(r.status === 404) throw new Error('Kein aktives Gerät. Öffne Spotify, komm zurück und versuch es erneut.');
+    if(r.status === 403) throw new Error('Spotify lehnt ab. Hast du Premium und bist du in der App freigeschaltet?');
+    throw new Error('Spotify-Fehler ' + r.status);
+  }
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+// Geräte: Namen stammen von Spotify, Titel oder Interpret werden nie angezeigt
+async function devices(){
+  const list = (await api('/devices')).devices;
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const own = list.find(d => d.id === store.device)
+    || list.find(d => d.is_active)
+    || list.find(d => mobile ? d.type !== 'Computer' : d.type === 'Computer')
+    || list[0];
+  $('menu').replaceChildren(...list.map(d => {
+    const b = document.createElement('button');
+    b.textContent = d.name;
+    if(d === own) b.className = 'on';
+    b.onclick = () => run(async () => {
+      store.device = d.id; closeMenu();
+      await api('', 'PUT', {device_ids:[d.id], play:!paused});
+    });
+    return b;
+  }));
+  if(!list.length) $('menu').textContent = 'Kein Gerät gefunden';
+  return own?.id;
+}
+
+async function play(){
+  try {
+    const id = await devices();
+    if(!id) throw new Error('Spotify nicht gefunden. Tippe auf „Spotify öffnen“ und scanne dann erneut.');
+    await api('/play?device_id=' + id, 'PUT', {uris:[uri], position_ms:0});
+  } catch(e) { needOpen = true; active = false; render(); throw e; }
+  active = true; paused = needOpen = false; current = null; since = Date.now();
+  say('Läuft. Wer weiß, aus welchem Jahr?');
+  render();
+}
+
+// Zustand mit Spotify abgleichen und Liedende erkennen
+setInterval(async () => {
+  if(!active || Date.now() - since < 3000) return;
+  try {
+    const s = await api('');
+    if(!active || Date.now() - since < 3000) return;
+    if(!s){ if(!paused) idle(); return; }
+    if(!paused && !s.is_playing && s.progress_ms < 1000) return idle();
+    const now = s.item?.uri;
+    if(current && now && now !== current){ await api('/pause', 'PUT'); return idle(); }
+    current = now; paused = !s.is_playing;
+  } catch {}
+}, 3000);
+
+function parse(text){
+  const m = text.match(/(?:spotify:track:|open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/)([A-Za-z0-9]{22})/);
+  return m && 'spotify:track:' + m[1];
+}
+
+function stopCamera(){
+  stream?.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').hidden = true;
+  $('scan').textContent = 'Karte scannen';
+  say('');
+  render();
+}
+
+async function scan(){
+  if(stream) return stopCamera();
+  stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const v = $('video'); v.srcObject = stream; await v.play();
+  v.hidden = false; render();
+  $('scan').textContent = 'Scannen abbrechen';
+  say('Halte den QR-Code ins Bild.');
+  const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
+  (function tick(){
+    if(!stream) return;
+    if(v.videoWidth){
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      x.drawImage(v, 0, 0);
+      const hit = jsQR(x.getImageData(0,0,c.width,c.height).data, c.width, c.height);
+      if(hit){
+        const found = parse(hit.data);
+        if(found){ uri = found; stopCamera(); run(play); return; }
+        say('Dieser QR-Code enthält keinen Spotify-Titel.');
+      }
+    }
+    requestAnimationFrame(tick);
+  })();
+}
+
+const run = fn => fn().catch(e => say(e.message));
+$('login').onclick = () => run(login);
+$('scan').onclick = () => run(scan);
+$('restart').onclick = () => run(play);
+$('toggle').onclick = () => run(async () => {
+  const was = paused;
+  paused = !was; since = Date.now(); // Linie reagiert sofort
+  try { await api(was ? '/play' : '/pause', 'PUT'); }
+  catch(e) { paused = was; throw e; }
+});
+$('radio').onclick = e => {
+  e.stopPropagation();
+  if(!$('menu').hidden) return closeMenu();
+  run(async () => {
+    await devices();
+    $('menu').hidden = false; $('radio').setAttribute('aria-expanded', 'true');
+  });
+};
+document.addEventListener('click', e => { if(!$('menu').contains(e.target)) closeMenu(); });
+
+run(async () => {
+  $('redir').textContent = redirect;
+  $('cid').value = store.cid || '';
+  const code = new URLSearchParams(location.search).get('code');
+  if(code){
+    history.replaceState(null, '', redirect);
+    await token({grant_type:'authorization_code', code, redirect_uri:redirect, code_verifier:store.verifier});
+  }
+  const ok = !!store.refresh;
+  $('setup').hidden = ok; $('game').hidden = !ok;
+});
+
+// Animation: level gleitet weich zwischen 0 (Ruhe) und 1 (Wiedergabe)
+let level = 0, wavePh = 0, bgPh = 0, calmPh = 0, last = 0, bgSize = '';
+
+function fit(c){
+  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if(c.width !== Math.round(w*d) || c.height !== Math.round(h*d)){ c.width = Math.round(w*d); c.height = Math.round(h*d); }
+  const x = c.getContext('2d');
+  x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h);
+  x.strokeStyle = '#7a5437'; x.lineCap = x.lineJoin = 'round';
+  return [x, w, h];
+}
+
+function drawBackground(){
+  const [x,W,H] = fit($('bg')), s = Math.min(1.2*W, 560) / 600;
+  x.lineWidth = 1.6*s;
+  for(const [cx,cy,p] of [[W,0,.6],[0,H,2.4]]){
+    for(let i = 0; i < 12; i++){
+      const r = (60 + i*41) * s * (1 + level*.025*Math.sin(bgPh*4 - i*.6));
+      x.globalAlpha = .26 * (1 - i/12);
+      x.beginPath();
+      for(let k = 0; k <= 120; k++){
+        const a = k/120 * 2*Math.PI;
+        const q = 1 + .07*Math.sin(3*a + p + i*.22 + bgPh) + .04*Math.sin(5*a - p + i*.35 - bgPh*1.6);
+        x.lineTo(cx + r*q*Math.cos(a), cy + r*q*Math.sin(a));
+      }
+      x.stroke();
+    }
+  }
+}
+
+function drawWave(){
+  const [x,W,H] = fit($('wave'));
+  x.lineWidth = 2.5;
+  const beat = .82 + .18*Math.sin(wavePh*.37);
+  x.beginPath();
+  for(let px = 0; px <= W + 2; px += 2){
+    const u = px/W - .5, env = Math.exp(-((u/.23)**4));
+    const loud = (.72*Math.cos(u*34 - wavePh) + .28*Math.cos(u*51 + wavePh*1.6)) * env * Math.exp(-u*u*9) * beat * H*.46;
+    const calm = Math.sin(u*16 - calmPh) * env * 3;
+    x.lineTo(px, H/2 - level*loud - (1-level)*calm);
+  }
+  x.stroke();
+}
+
+function frame(t){
+  const dt = Math.min((t - last)/1000, .05); last = t;
+  const target = active && !paused && !stream ? 1 : 0;
+  level += (target - level) * (1 - Math.exp(-dt*3.5));
+  if(Math.abs(target - level) < .001) level = target;
+  wavePh += dt*level*5.5; bgPh += dt*level*.55; calmPh += dt*1.3;
+  const size = innerWidth + 'x' + innerHeight;
+  if(level > 0 || size !== bgSize){ drawBackground(); bgSize = size; }
+  if(!$('toggle').hidden) drawWave();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
