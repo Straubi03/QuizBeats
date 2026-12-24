@@ -20,9 +20,19 @@ button,input,select,a.btn{font:inherit;width:100%;padding:14px;border-radius:12p
 button.main{background:var(--hi);color:var(--card);font-weight:700}
 select option{color:#000}
 video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;margin-top:12px}
-#disc{width:220px;height:220px;border-radius:50%;margin:24px auto;background:radial-gradient(circle,#c9a57e 0 22%,transparent 23%),repeating-radial-gradient(circle,#3b2a1f 0 3px,#52392a 4px 6px)}
-#disc.on{box-shadow:0 0 0 6px var(--hi)}
+body{display:flex;flex-direction:column;min-height:100dvh;padding-top:calc(60px + env(safe-area-inset-top,0px))}
+#game{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+button.icon{width:auto;border:0;background:none;padding:10px;margin:0;color:var(--hi);cursor:pointer;line-height:0}
+.icon svg{width:64px;height:64px}
+#toggle svg{width:170px;height:170px}
+#restart{margin:12px 0 28px}
+#radio{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:2}
+#radio svg{width:36px;height:36px}
+#menu{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:12px;z-index:2;min-width:220px;max-width:80vw;background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(59,42,31,.25);padding:6px}
+#menu button{border:0;margin:0;text-align:left;padding:12px}
+#menu button.on{font-weight:700;color:var(--hi)}
 #msg{color:var(--dim);min-height:3em}
+#open{color:var(--dim);text-decoration:underline;margin-top:auto;padding:8px;align-self:center}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -36,17 +46,18 @@ video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;margin-top:1
   <button class="main" id="login"><img src="spotify-logo.png" alt="" onerror="this.remove()" style="height:24px;vertical-align:middle;margin-right:10px">Mit Spotify anmelden</button>
 </section>
 
+<button class="icon" id="radio" aria-label="Wiedergabegerät wählen" aria-expanded="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 4H9C8.07003 4 7.60504 4 7.22354 4.10222C6.18827 4.37962 5.37962 5.18827 5.10222 6.22354C5 6.60504 5 7.08922 5 8.01919M5 8.01919C5.31428 8 5.70173 8 6.2 8H17.8C18.9201 8 19.4802 8 19.908 8.21799C20.2843 8.40973 20.5903 8.71569 20.782 9.09202C21 9.51984 21 10.0799 21 11.2V16.8C21 17.9201 21 18.4802 20.782 18.908C20.5903 19.2843 20.2843 19.5903 19.908 19.782C19.4802 20 18.9201 20 17.8 20H6.2C5.07989 20 4.51984 20 4.09202 19.782C3.71569 19.5903 3.40973 19.2843 3.21799 18.908C3 18.4802 3 17.9201 3 16.8V11.2C3 10.0799 3 9.51984 3.21799 9.09202C3.40973 8.71569 3.71569 8.40973 4.09202 8.21799C4.32953 8.09697 4.60779 8.04314 5 8.01919ZM14 12H18M14 16H18M10 14C10 15.1046 9.10457 16 8 16C6.89543 16 6 15.1046 6 14C6 12.8954 6.89543 12 8 12C9.10457 12 10 12.8954 10 14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="menu" hidden></div>
+
 <section id="game" hidden>
-  <div id="disc"></div>
   <video id="video" playsinline muted hidden></video>
+  <button class="icon" id="toggle" aria-label="Pause oder weiter" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5V19M21 5V19M3 7.20608V16.7939C3 17.7996 3 18.3024 3.19886 18.5352C3.37141 18.7373 3.63025 18.8445 3.89512 18.8236C4.20038 18.7996 4.55593 18.4441 5.26704 17.733L10.061 12.939C10.3897 12.6103 10.554 12.446 10.6156 12.2565C10.6697 12.0898 10.6697 11.9102 10.6156 11.7435C10.554 11.554 10.3897 11.3897 10.061 11.061L5.26704 6.26704C4.55593 5.55593 4.20038 5.20038 3.89512 5.17636C3.63025 5.15551 3.37141 5.26273 3.19886 5.46476C3 5.69759 3 6.20042 3 7.20608Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="icon" id="restart" aria-label="Nochmal von vorn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.5 15C18.9558 18.0448 15.7622 21 12 21C7.14776 21 3.58529 17.5101 3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 9C4.89106 5.64934 8.0647 3 12 3C16.7819 3 20.4232 6.48993 21 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 21L21 15.6C21 15.2686 20.7314 15 20.4 15V15L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 9L3.6 9V9C3.26863 9 3 8.73137 3 8.4L3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="main" id="scan">Karte scannen</button>
-  <button id="toggle">Pause / Weiter</button>
-  <button id="restart">Nochmal von vorn</button>
-  <select id="device" aria-label="Wiedergabegerät"></select>
-  <a class="btn" href="spotify:">Spotify öffnen</a>
 </section>
 
 <p id="msg" role="status"></p>
+<a id="open" href="spotify:" hidden>Spotify öffnen</a>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
@@ -55,6 +66,17 @@ const say = t => $('msg').textContent = t;
 const store = localStorage;
 const redirect = location.origin + location.pathname;
 let uri = null, stream = null;
+let active = false, paused = false, needOpen = false, current = null, since = 0;
+
+// Ansicht: Bedienelemente nur, solange ein Lied geladen ist
+function render(){
+  const show = active && !stream;
+  $('toggle').hidden = $('restart').hidden = $('radio').hidden = !show;
+  $('open').hidden = !(show || (needOpen && !stream));
+  if(!show) closeMenu();
+}
+function closeMenu(){ $('menu').hidden = true; $('radio').setAttribute('aria-expanded', 'false'); }
+function idle(){ active = paused = false; say(''); render(); }
 
 // Anmeldung (PKCE, ohne Client Secret)
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
@@ -95,26 +117,51 @@ async function api(path, method='GET', body){
   try { return JSON.parse(text); } catch { return null; }
 }
 
-// Geräte: Namen stammen von Spotify, nie Titel oder Interpret abfragen
+// Geräte: Namen stammen von Spotify, Titel oder Interpret werden nie angezeigt
 async function devices(){
   const list = (await api('/devices')).devices;
   const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-  const sel = $('device');
-  sel.replaceChildren(...list.map(d => new Option(d.name, d.id)));
   const own = list.find(d => d.id === store.device)
+    || list.find(d => d.is_active)
     || list.find(d => mobile ? d.type !== 'Computer' : d.type === 'Computer')
     || list[0];
-  if(own) sel.value = own.id;
-  return sel.value;
+  $('menu').replaceChildren(...list.map(d => {
+    const b = document.createElement('button');
+    b.textContent = d.name;
+    if(d === own) b.className = 'on';
+    b.onclick = () => run(async () => {
+      store.device = d.id; closeMenu();
+      await api('', 'PUT', {device_ids:[d.id], play:!paused});
+    });
+    return b;
+  }));
+  if(!list.length) $('menu').textContent = 'Kein Gerät gefunden';
+  return own?.id;
 }
 
 async function play(){
-  const id = await devices();
-  if(!id) throw new Error('Spotify nicht gefunden. Tippe auf „Spotify öffnen“ und komm dann zurück.');
-  await api('/play?device_id=' + id, 'PUT', {uris:[uri], position_ms:0});
-  $('disc').classList.add('on');
+  try {
+    const id = await devices();
+    if(!id) throw new Error('Spotify nicht gefunden. Tippe auf „Spotify öffnen“ und scanne dann erneut.');
+    await api('/play?device_id=' + id, 'PUT', {uris:[uri], position_ms:0});
+  } catch(e) { needOpen = true; active = false; render(); throw e; }
+  active = true; paused = needOpen = false; current = null; since = Date.now();
   say('Läuft. Wer weiß, aus welchem Jahr?');
+  render();
 }
+
+// Liedende erkennen und zur Startansicht zurückkehren
+setInterval(async () => {
+  if(!active || paused || Date.now() - since < 3000) return;
+  try {
+    const s = await api('');
+    if(!active || paused) return;
+    if(!s || (!s.is_playing && s.progress_ms < 1000)) return idle();
+    const now = s.item?.uri;
+    if(current && now && now !== current){ await api('/pause', 'PUT'); return idle(); }
+    current = now;
+  } catch {}
+}, 3000);
 
 function parse(text){
   const m = text.match(/(?:spotify:track:|open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/)([A-Za-z0-9]{22})/);
@@ -124,15 +171,17 @@ function parse(text){
 function stopCamera(){
   stream?.getTracks().forEach(t => t.stop());
   stream = null;
-  $('video').hidden = true; $('disc').hidden = false;
+  $('video').hidden = true;
   $('scan').textContent = 'Karte scannen';
+  say('');
+  render();
 }
 
 async function scan(){
   if(stream) return stopCamera();
   stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
   const v = $('video'); v.srcObject = stream; await v.play();
-  v.hidden = false; $('disc').hidden = true;
+  v.hidden = false; render();
   $('scan').textContent = 'Scannen abbrechen';
   say('Halte den QR-Code ins Bild.');
   const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
@@ -155,14 +204,22 @@ async function scan(){
 const run = fn => fn().catch(e => say(e.message));
 $('login').onclick = () => run(login);
 $('scan').onclick = () => run(scan);
-$('restart').onclick = () => uri ? run(play) : say('Scanne zuerst eine Karte.');
+$('restart').onclick = () => run(play);
 $('toggle').onclick = () => run(async () => {
-  const state = await api('');
-  const playing = state?.is_playing;
+  const s = await api('');
+  const playing = s?.is_playing;
   await api(playing ? '/pause' : '/play', 'PUT');
-  $('disc').classList.toggle('on', !playing);
+  paused = !!playing; since = Date.now();
 });
-$('device').onchange = e => store.device = e.target.value;
+$('radio').onclick = e => {
+  e.stopPropagation();
+  if(!$('menu').hidden) return closeMenu();
+  run(async () => {
+    await devices();
+    $('menu').hidden = false; $('radio').setAttribute('aria-expanded', 'true');
+  });
+};
+document.addEventListener('click', e => { if(!$('menu').contains(e.target)) closeMenu(); });
 
 run(async () => {
   $('redir').textContent = redirect;
@@ -174,7 +231,6 @@ run(async () => {
   }
   const ok = !!store.refresh;
   $('setup').hidden = ok; $('game').hidden = !ok;
-  if(ok) await devices();
 });
 </script>
 </body>
